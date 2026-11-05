@@ -12,9 +12,9 @@
 # - form-action: the card form may only submit to our own site (the return page) or HyperPay.
 # - No Google Analytics / Facebook Pixel here: they are deliberately NOT allowed on the page that handles cards.
 #
-# AT GO-LIVE: replace every https://eu-test.oppwa.com below with the live address https://eu-prod.oppwa.com
-# (or add it next to the test one while testing both).
+# LIVE: this page is allowed to talk to HyperPay's live server (https://eu-prod.oppwa.com).
+# For testing again, swap it back to https://eu-test.oppwa.com.
 /checkout/pay
-  Content-Security-Policy: default-src 'none'; script-src 'self' https://eu-test.oppwa.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://eu-test.oppwa.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.supabase.co https://eu-test.oppwa.com; connect-src 'self' https://leen-summaqa-api.onrender.com https://eu-test.oppwa.com; frame-src https://eu-test.oppwa.com; form-action 'self' https://eu-test.oppwa.com; base-uri 'self'; object-src 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' https://eu-prod.oppwa.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://eu-prod.oppwa.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.supabase.co https://eu-prod.oppwa.com; connect-src 'self' https://leen-summaqa-api.onrender.com https://eu-prod.oppwa.com; frame-src https://eu-prod.oppwa.com; form-action 'self' https://eu-prod.oppwa.com; base-uri 'self'; object-src 'none'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
