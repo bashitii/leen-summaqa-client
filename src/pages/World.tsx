@@ -38,17 +38,17 @@ export default function World() {
 
     {/* OUR STORY */}
     <section id="story" className="grid scroll-mt-24 items-center gap-10 px-5 py-16 md:grid-cols-2 md:gap-16 md:px-8 md:py-24">
-      <Reveal><div className="relative aspect-[4/5] overflow-hidden bg-navy">{story.image_url ? <img src={story.image_url} srcSet={srcSet(story.image_url)} sizes={SIZES.lead} alt="" loading="lazy" className="h-full w-full object-cover" /> : <div className="tri absolute left-[15%] top-[18%] h-[70%] w-[70%] bg-lilac" />}</div></Reveal>
+      <Reveal><div className="relative aspect-[4/5] overflow-hidden bg-lilac">{story.image_url ? <img src={story.image_url} srcSet={srcSet(story.image_url)} sizes={SIZES.lead} alt="" loading="lazy" className="h-full w-full object-cover" /> : <div className="tri absolute left-[15%] top-[18%] h-[70%] w-[70%] bg-white/50" />}</div></Reveal>
       <Reveal delay={0.1}><div className="label mb-7">{story.eyebrow}</div><h2 className={H2}>{story.headline}</h2><Prose text={story.body} className="mt-6 max-w-[46ch]" />
         {story.cta_url && <SmartLink to={story.cta_url} className="link-line mt-8 inline-block">{story.cta_label}</SmartLink>}</Reveal>
     </section>
 
     {/* RECOGNITION */}
-    <section id="recognition" className="scroll-mt-24 bg-navy px-5 py-24 text-center text-white md:px-8 md:py-32">
-      <Reveal><div className="mb-7 text-[10px] text-white/60">{press.eyebrow}</div>
+    <section id="recognition" className="scroll-mt-24 bg-lilac px-5 py-24 text-center text-ink md:px-8 md:py-32">
+      <Reveal><div className="mb-7 text-[10px] text-ink/60">{press.eyebrow}</div>
         <h2 className={`${H2} mx-auto max-w-[18ch]`}>{press.headline}</h2>
         {press.image_url && <img src={press.image_url} srcSet={srcSet(press.image_url)} sizes={SIZES.lead} alt="" loading="lazy" className="mx-auto mt-12 max-h-[520px] w-auto object-contain" />}
-        <p className="prose-soft mx-auto my-8 max-w-[52ch] text-white/75">{press.text}</p>
+        <p className="prose-soft mx-auto my-8 max-w-[52ch] text-ink/75">{press.text}</p>
         {press.cta_url && <SmartLink to={press.cta_url} className="link-line">{press.cta_label}</SmartLink>}</Reveal></section>
 
     {/* AS FEATURED IN: moving strip */}
