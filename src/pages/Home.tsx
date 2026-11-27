@@ -48,7 +48,7 @@ export default function Home() {
     </section>
 
     {/* One full-bleed block per collection (label only, like a campaign) */}
-    {cols.slice(0, 3).map((x, i) => <Link key={x.id} to={`/collections/${x.slug}`} className="group relative flex min-h-[420px] items-end justify-center overflow-hidden pb-9 text-white md:aspect-video">
+    {cols.filter((x) => x.show_on_home).map((x, i) => <Link key={x.id} to={`/collections/${x.slug}`} className="group relative flex min-h-[420px] items-end justify-center overflow-hidden pb-9 text-white md:aspect-video">
       <div className="absolute inset-0 transition-transform duration-[1400ms] group-hover:scale-[1.035]" style={{ background: x.hero_image_url ? `center/cover url(${x.hero_image_url})` : GRADS[i % 3] }} />
       <span className="link-line relative">{x.title}</span></Link>)}
 

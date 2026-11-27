@@ -17,6 +17,28 @@ function Section({ title, children }: { title: string; children: React.ReactNode
     <motion.div initial={false} animate={{ height: open ? 'auto' : 0, opacity: open ? 1 : 0 }} className="overflow-hidden"><div className="prose-soft pb-5 text-mute">{children}</div></motion.div></div>;
 }
 
+// GALLERY. Phone: a horizontal swipe strip, one photo per swipe, with the next photo peeking in from the edge and dots underneath.
+// Desktop (md and up): the original layout, photos in a grid (the first one wide) with a gentle zoom on hover.
+// One set of <img> tags serves both layouts, only the CSS classes change, so photos are never downloaded twice.
+function Gallery({ gallery, name }: { gallery: Product['images']; name: string }) {
+  const [slide, setSlide] = useState(0);
+  // Which photo is in front = how far the strip is scrolled, divided by one photo's width plus the 8px gap.
+  const onScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget, first = el.children[0] as HTMLElement | undefined;
+    if (first) setSlide(Math.min(gallery.length - 1, Math.round(el.scrollLeft / (first.offsetWidth + 8))));
+  };
+  if (!gallery.length) return <Art tint={tintFromName(name)} className="aspect-[4/5] md:col-span-2" />;
+  return <div className="min-w-0">
+    {/* px-[7%] + basis-[86%] = the front photo is centred with 7% of the neighbours visible on each side; snap-center locks each swipe on a photo */}
+    <div onScroll={onScroll} className="-mx-5 flex snap-x snap-mandatory gap-2 overflow-x-auto px-[7%] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:grid md:grid-cols-2 md:gap-3 md:overflow-visible md:px-0">
+      {gallery.map((im, i) => <div key={im.url} className={`group aspect-[4/5] shrink-0 basis-[86%] snap-center overflow-hidden md:aspect-auto md:basis-auto ${i === 0 ? 'md:col-span-2' : ''}`}>
+        <img src={im.url} srcSet={srcSet(im.url)} sizes={i === 0 ? '(min-width: 768px) 56vw, 86vw' : '(min-width: 768px) 28vw, 86vw'} alt={im.alt_text ?? name} loading={i ? 'lazy' : 'eager'}
+          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 md:h-auto" /></div>)}</div>
+    {gallery.length > 1 && <div className="mt-3 flex justify-center gap-1.5 md:hidden" aria-hidden="true">{gallery.map((im, i) =>
+      <span key={im.url} className={`h-1 rounded-full transition-all ${i === slide ? 'w-5 bg-ink' : 'w-1 bg-line'}`} />)}</div>}
+  </div>;
+}
+
 export default function ProductPage() {
   const { slug } = useParams(); const { data: p, error } = useApi<Product>(`/products/${slug}`); const { add } = useCart(); const { fmt } = useCurrency();
   const [vid, setVid] = useState<string>(''); const [qty, setQty] = useState(1);
@@ -35,11 +57,7 @@ export default function ProductPage() {
   const gallery = own.length || shared.length ? [...own, ...shared] : p.images;
   return <>
     <section className="grid gap-8 px-5 pt-20 md:grid-cols-[1.4fr_1fr] md:gap-12 md:px-8 md:pt-24">
-      {/* Gallery: large images stacked; gentle zoom on hover (desktop) */}
-      <div key={v.id} className="grid gap-3 md:grid-cols-2">{gallery.length ? gallery.map((im, i) =>
-        <div key={im.url} className={`group overflow-hidden ${i === 0 ? 'md:col-span-2' : ''}`}>
-          <img src={im.url} srcSet={srcSet(im.url)} sizes={i === 0 ? SIZES.gallery : '(min-width: 768px) 28vw, 100vw'} alt={im.alt_text ?? p.name} loading={i ? 'lazy' : 'eager'} className="w-full object-cover transition-transform duration-700 group-hover:scale-105" /></div>)
-        : <Art tint={tintFromName(p.name)} className="aspect-[4/5] md:col-span-2" />}</div>
+      <Gallery key={v.id} gallery={gallery} name={p.name} />
       {/* Purchase panel: sticky on desktop so it stays visible while the gallery scrolls */}
       <div className="md:sticky md:top-24 md:self-start">
         <h1 className="font-serif text-4xl normal-case leading-none tracking-tight md:text-5xl">{p.name}</h1>

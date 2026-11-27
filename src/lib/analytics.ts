@@ -1,7 +1,8 @@
-// ANALYTICS. Off by default. It switches on only when you set VITE_GA_ID (Google Analytics 4) and/or VITE_META_PIXEL_ID
-// (Meta Pixel) AND the visitor accepts the cookie banner. Nothing is loaded or sent before consent.
+// ANALYTICS. Google Analytics 4 is on for the live site (Leen's measurement id below); the Meta Pixel switches on when VITE_META_PIXEL_ID is set.
+// Either one only loads AFTER the visitor accepts the cookie banner. Nothing is loaded or sent before consent.
 // One function, track(), is called from the pages; it translates each event into Google's and Meta's names.
-const GA = import.meta.env.VITE_GA_ID as string | undefined;
+// The measurement id is public (it is visible in any site's page source), so it can live in the code. VITE_GA_ID overrides it; local development stays off.
+const GA = (import.meta.env.VITE_GA_ID as string | undefined) || (import.meta.env.PROD ? 'G-6L44FYTQJV' : undefined);
 const PX = import.meta.env.VITE_META_PIXEL_ID as string | undefined;
 export const analyticsConfigured = !!(GA || PX);
 
@@ -12,7 +13,9 @@ export const setConsent = (v: 'granted' | 'denied') => { try { localStorage.setI
 let loaded = false;
 const w = window as any;
 function load() {
-  if (loaded || !analyticsConfigured) return; loaded = true;
+  if (loaded || !analyticsConfigured) return;
+  if (location.pathname.startsWith('/checkout/pay')) return;      // never on the card page (HyperPay's security policy there forbids outside scripts)
+  loaded = true;
   if (GA) {
     w.dataLayer = w.dataLayer || [];
     w.gtag = function () { w.dataLayer.push(arguments); };            // Google's snippet needs the special `arguments` object
