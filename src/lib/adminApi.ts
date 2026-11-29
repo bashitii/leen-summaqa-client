@@ -31,39 +31,25 @@ export async function adminLogin(email: string, password: string) {
   const j = await res.json(); tokens.set({ access: j.access_token, refresh: j.refresh_token });
 }
 
-// Shrink big camera photos in the browser BEFORE uploading (max 2000px, WebP) -> faster uploads and a faster storefront.
+// Shrink big camera photos in the browser BEFORE uploading (max 2000px) so the upload is fast and fits the server's 8 MB limit.
+// The SERVER then makes the small WebP versions (480/960/1600px), so this works in every browser.
 async function shrink(file: File): Promise<Blob> {
   try {
     const bmp = await createImageBitmap(file); const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
     const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-    c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
-    const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/webp', 0.85));
-    return blob ?? file;
+    const g = c.getContext('2d')!; g.drawImage(bmp, 0, 0, c.width, c.height);
+    const webp = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/webp', 0.85));
+    if (webp && webp.type === 'image/webp') return webp;                 // most browsers
+    // Safari cannot create WebP files. A small original goes up as it is (the server converts it and keeps any transparency).
+    if (file.size <= 7 * 1024 * 1024) return file;
+    // A big original: a 2000px JPEG on a white background keeps the upload under the server's limit.
+    g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    return (await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.9))) ?? file;
   } catch { return file; }
 }
-// The same picture at three widths, so phones download a small one (see lib/img.ts). Falls back to one file if WebP is unsupported.
-const WIDTHS = [480, 960, 1600] as const;
-async function resized(file: File): Promise<{ w: number; blob: Blob }[] | null> {
-  try {
-    const bmp = await createImageBitmap(file); const out: { w: number; blob: Blob }[] = [];
-    for (const w of WIDTHS) {
-      const k = Math.min(1, w / bmp.width); const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-      c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
-      const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/webp', 0.82));
-      if (!blob || blob.type !== 'image/webp') return null;
-      out.push({ w, blob });
-    }
-    return out;
-  } catch { return null; }
-}
 export async function uploadImage(file: File, bucket: 'products' | 'campaigns' | 'editorial' | 'branding' = 'products'): Promise<string> {
-  const post = async (blob: Blob, qs: string) => {
-    const res = await send(`/admin/uploads?bucket=${bucket}${qs}`, { method: 'POST', headers: { 'Content-Type': blob.type }, body: blob });
-    if (!res.ok) { const j = await res.json().catch(() => ({})); throw new Error(j.error ?? 'Upload failed'); }
-    return (await res.json()).url as string;
-  };
-  const sizes = await resized(file); if (!sizes) return post(await shrink(file), '');
-  const id = crypto.randomUUID();
-  const urls = await Promise.all(sizes.map((x) => post(x.blob, `&name=${id}&w=${x.w}`)));
-  return urls[urls.length - 1];                       // the 1600px version is the address saved in the database
+  const blob = await shrink(file);
+  const res = await send(`/admin/uploads?bucket=${bucket}`, { method: 'POST', headers: { 'Content-Type': blob.type || file.type }, body: blob });
+  if (!res.ok) { const j = await res.json().catch(() => ({})); throw new Error(j.error ?? 'Upload failed'); }
+  return (await res.json()).url as string;                 // the 1600px version is the address saved in the database
 }
